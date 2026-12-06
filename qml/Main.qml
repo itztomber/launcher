@@ -22,6 +22,9 @@ Window {
         {title: "Выживание с друзьями", address: "survival.example.net", players: "5 / 20", icon: "#687e95"},
         {title: "ТехноМир", address: "tech.example.net", players: "12 / 50", icon: "#687e95"}
     ]
+    readonly property string profileName: "ItzTomber"
+    readonly property string profileId: "7bdb5b38c017469bbd17aac96f6cbf9f"
+
     property int selectedInstance: 0
     property int selectedServer: 0
     property int selectedScreenshot: 0
@@ -196,12 +199,36 @@ Window {
         Label { x: 36; y: 77; text: "Minecraft Launcher"; font.pixelSize: 21; color: "#c6d8ed" }
 
         Rectangle {
-            x: 1033; y: 19; width: 345; height: 74; radius: 18; color: "#1b283b"
-            Rectangle { x: 14; y: 12; width: 52; height: 52; radius: 8; color: "#b58b6c" }
-            Label { x: 82; y: 12; text: "ItzTomber"; font.pixelSize: 21; font.bold: true }
-            Label { x: 82; y: 41; text: "●  Онлайн"; font.pixelSize: 15; color: "#6dd890" }
-            Label { x: 203; y: 12; text: "⌄"; font.pixelSize: 27; color: "#d6e4f5" }
-            TapHandler { onTapped: window.dialog = "profile" }
+            x: 1033; y: 19; width: 345; height: 74; radius: 18
+            color: profileMouse.pressed ? "#34506e" : profileMouse.containsMouse ? "#2a4059" : "#1b283b"
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Accessible.role: Accessible.Button
+            Accessible.name: window.profileName
+            Accessible.onPressAction: window.dialog = "profile"
+
+            ProfileAvatar {
+                x: 14; width: 52; height: 52
+                anchors.verticalCenter: parent.verticalCenter
+                profileName: window.profileName
+                profileId: window.profileId
+            }
+
+            Label {
+                x: 82
+                anchors.verticalCenter: parent.verticalCenter
+                text: window.profileName
+                font.pixelSize: 29
+                font.bold: true
+            }
+
+            MouseArea {
+                id: profileMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: window.dialog = "profile"
+            }
         }
 
         Label {
@@ -368,10 +395,35 @@ Window {
             y: 854; width: parent.width; height: 74
             color: "#0b1727"
 
-            Shortcut { x: 36; y: 19; keyWidth: 84; keyName: "START"; caption: "Играть"; onTriggered: window.dispatch("play") }
-            Shortcut { x: 310; y: 19; keyName: "Y"; keyColor: "#f4bf37"; caption: "Настройки инстанса"; onTriggered: window.dispatch("instance") }
-            Shortcut { x: 710; y: 19; keyWidth: 84; keyName: "MENU"; caption: "Настройки лаунчера"; onTriggered: window.dispatch("settings") }
-            Shortcut { x: 1480; y: 19; keyName: "B"; keyColor: "#e95665"; caption: "Назад"; onTriggered: window.dispatch("back") }
+            Row {
+                anchors.centerIn: parent
+                spacing: 40
+
+                Shortcut {
+                    keyWidth: 84
+                    keyName: "START"
+                    caption: "Играть"
+                    onTriggered: window.dispatch("play")
+                }
+                Shortcut {
+                    keyName: "Y"
+                    keyColor: "#f4bf37"
+                    caption: "Настройки инстанса"
+                    onTriggered: window.dispatch("instance")
+                }
+                Shortcut {
+                    keyWidth: 84
+                    keyName: "MENU"
+                    caption: "Настройки лаунчера"
+                    onTriggered: window.dispatch("settings")
+                }
+                Shortcut {
+                    keyName: "B"
+                    keyColor: "#e95665"
+                    caption: "Назад"
+                    onTriggered: window.dispatch("back")
+                }
+            }
         }
 
         Rectangle {
@@ -407,7 +459,7 @@ Window {
                         play: launcher.instance_name(window.selectedInstance) + " · Запуск игры пока не подключён.",
                         instance: launcher.instance_details(window.selectedInstance),
                         settings: "Enter, F11 или A переключают полноэкранный режим.",
-                        profile: "ItzTomber · Демонстрационный профиль",
+                        profile: window.profileName,
                         server: window.servers[window.selectedServer].address,
                         screenshot: "Здесь появятся изображения из папки screenshots.",
                         exit: ""
