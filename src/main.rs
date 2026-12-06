@@ -5,10 +5,16 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QUrl};
+use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
 fn main() -> ExitCode {
     let mut application = QGuiApplication::new();
+    application
+        .pin_mut()
+        .set_organization_name(&QString::from("Consolified"));
+    application
+        .pin_mut()
+        .set_application_name(&QString::from("Consolified"));
     let mut engine = QQmlApplicationEngine::new();
 
     let failed = Arc::new(AtomicBool::new(false));

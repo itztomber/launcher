@@ -4,30 +4,24 @@ Item {
     id: avatar
 
     required property string profileName
-    required property string profileId
 
     property url nameMcFace
     property url mojangSkin
+    property int loadId: 0
 
     function request(url, onSuccess) {
+        const requestedLoad = loadId
         const xhr = new XMLHttpRequest()
         xhr.onreadystatechange = () => {
-            if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200)
+            if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200 && requestedLoad === loadId)
                 onSuccess(xhr.responseText)
         }
         xhr.open("GET", url)
         xhr.send()
     }
 
-    Component.onCompleted: {
-        request("https://namemc.com/profile/" + encodeURIComponent(profileName), html => {
-            // The profile's body render identifies the current skin by its NameMC hash.
-            const preview = html.match(/https:\/\/render\.namemc\.com\/skin\/3d\/body\.png\?[^"'<>\s]*?\bskin=([0-9a-f]{16})(?![0-9a-f])/i)
-            if (preview)
-                nameMcFace = "https://render.namemc.com/skin/2d/face.png?skin=" + preview[1] + "&overlay&scale=8"
-        })
-
-        request("https://sessionserver.mojang.com/session/minecraft/profile/" + encodeURIComponent(profileId), json => {
+    function requestMojangSkin(uuid) {
+        request("https://sessionserver.mojang.com/session/minecraft/profile/" + uuid, json => {
             try {
                 const profile = JSON.parse(json)
                 const property = profile.properties.find(entry => entry.name === "textures")
@@ -39,6 +33,32 @@ Item {
                     mojangSkin = "https://textures.minecraft.net/texture/" + hash[1]
             } catch (error) {
                 console.warn("Could not read Minecraft skin metadata:", error)
+            }
+        })
+    }
+
+    onProfileNameChanged: {
+        loadId++
+        nameMcFace = ""
+        mojangSkin = ""
+        if (profileName === "")
+            return
+
+        const name = encodeURIComponent(profileName)
+        request("https://namemc.com/profile/" + name, html => {
+            // The profile's body render identifies the current skin by its NameMC hash.
+            const preview = html.match(/https:\/\/render\.namemc\.com\/skin\/3d\/body\.png\?[^"'<>\s]*?\bskin=([0-9a-f]{16})(?![0-9a-f])/i)
+            if (preview)
+                nameMcFace = "https://render.namemc.com/skin/2d/face.png?skin=" + preview[1] + "&overlay&scale=8"
+        })
+
+        request("https://api.minecraftservices.com/minecraft/profile/lookup/name/" + name, json => {
+            try {
+                const uuid = JSON.parse(json).id
+                if (/^[0-9a-f]{32}$/i.test(uuid))
+                    requestMojangSkin(uuid)
+            } catch (error) {
+                console.warn("Could not read Minecraft profile metadata:", error)
             }
         })
     }

@@ -22,9 +22,6 @@ Window {
         {title: "Выживание с друзьями", address: "survival.example.net", players: "5 / 20", icon: "#687e95"},
         {title: "ТехноМир", address: "tech.example.net", players: "12 / 50", icon: "#687e95"}
     ]
-    readonly property string profileName: "ItzTomber"
-    readonly property string profileId: "7bdb5b38c017469bbd17aac96f6cbf9f"
-
     property int selectedInstance: 0
     property int selectedServer: 0
     property int selectedScreenshot: 0
@@ -54,6 +51,11 @@ Window {
                 close()
             else if (action === "back" || action === "accept")
                 dialog = ""
+            return
+        }
+
+        if (profilePicker.opened) {
+            profilePicker.handleAction(action)
             return
         }
 
@@ -87,6 +89,8 @@ Window {
             if (section === "instances") {
                 if (action === "down")
                     section = selectedInstance < 2 ? "screenshots" : "servers"
+                else
+                    profilePicker.open()
             } else {
                 const index = section === "servers" ? selectedServer : selectedScreenshot
                 const last = section === "servers" ? servers.length - 1 : screenshotColors.length - 1
@@ -185,6 +189,7 @@ Window {
                 [Qt.Key_Return]: "accept", [Qt.Key_Enter]: "accept",
                 [Qt.Key_Space]: "play", [Qt.Key_Escape]: "back",
                 [Qt.Key_Y]: "instance", [Qt.Key_F1]: "settings",
+                [Qt.Key_X]: "profileSettings",
                 [Qt.Key_F11]: "screen"
             }
             const action = actions[event.key]
@@ -198,37 +203,19 @@ Window {
         Label { x: 36; y: 19; text: "CONSOLIFIED"; font.pixelSize: 46; font.bold: true }
         Label { x: 36; y: 77; text: "Minecraft Launcher"; font.pixelSize: 21; color: "#c6d8ed" }
 
-        Rectangle {
-            x: 1033; y: 19; width: 345; height: 74; radius: 18
-            color: profileMouse.pressed ? "#34506e" : profileMouse.containsMouse ? "#2a4059" : "#1b283b"
-            Behavior on color { ColorAnimation { duration: 120 } }
+        MouseArea {
+            anchors.fill: parent
+            z: 1
+            visible: profilePicker.opened
+            onClicked: profilePicker.close()
+        }
 
-            Accessible.role: Accessible.Button
-            Accessible.name: window.profileName
-            Accessible.onPressAction: window.dialog = "profile"
-
-            ProfileAvatar {
-                x: 14; width: 52; height: 52
-                anchors.verticalCenter: parent.verticalCenter
-                profileName: window.profileName
-                profileId: window.profileId
-            }
-
-            Label {
-                x: 82
-                anchors.verticalCenter: parent.verticalCenter
-                text: window.profileName
-                font.pixelSize: 29
-                font.bold: true
-            }
-
-            MouseArea {
-                id: profileMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: window.dialog = "profile"
-            }
+        ProfilePicker {
+            id: profilePicker
+            x: 1033; y: 19; width: 345
+            z: profilePicker.opened ? 2 : 0
+            fontFamily: inter.name
+            onDismissed: canvas.forceActiveFocus()
         }
 
         Label {
@@ -393,10 +380,14 @@ Window {
 
         Rectangle {
             y: 854; width: parent.width; height: 74
+            z: profilePicker.opened ? 2 : 0
             color: "#0b1727"
 
             Row {
-                anchors.centerIn: parent
+                anchors.left: parent.left
+                anchors.leftMargin: 36
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !profilePicker.opened
                 spacing: 40
 
                 Shortcut {
@@ -417,12 +408,27 @@ Window {
                     caption: "Настройки лаунчера"
                     onTriggered: window.dispatch("settings")
                 }
-                Shortcut {
-                    keyName: "B"
-                    keyColor: "#e95665"
-                    caption: "Назад"
-                    onTriggered: window.dispatch("back")
-                }
+            }
+
+            Shortcut {
+                anchors.left: parent.left
+                anchors.leftMargin: 36
+                anchors.verticalCenter: parent.verticalCenter
+                visible: profilePicker.canOpenSettings
+                keyName: "X"
+                keyColor: "#8ccbff"
+                caption: "Настройки профиля"
+                onTriggered: window.dispatch("profileSettings")
+            }
+
+            Shortcut {
+                anchors.right: parent.right
+                anchors.rightMargin: 36
+                anchors.verticalCenter: parent.verticalCenter
+                keyName: "B"
+                keyColor: "#e95665"
+                caption: "Назад"
+                onTriggered: window.dispatch("back")
             }
         }
 
@@ -445,7 +451,7 @@ Window {
                     font.pixelSize: 30; font.bold: true
                     text: ({
                         play: "Запуск Minecraft", instance: "Настройки инстанса",
-                        settings: "Настройки лаунчера", profile: "Профиль",
+                        settings: "Настройки лаунчера",
                         server: window.servers[window.selectedServer].title,
                         screenshot: "Скриншоты", exit: "Закрыть лаунчер?"
                     })[window.dialog] ?? ""
@@ -459,7 +465,6 @@ Window {
                         play: launcher.instance_name(window.selectedInstance) + " · Запуск игры пока не подключён.",
                         instance: launcher.instance_details(window.selectedInstance),
                         settings: "Enter, F11 или A переключают полноэкранный режим.",
-                        profile: window.profileName,
                         server: window.servers[window.selectedServer].address,
                         screenshot: "Здесь появятся изображения из папки screenshots.",
                         exit: ""

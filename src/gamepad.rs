@@ -113,6 +113,7 @@ fn button_action(button: Button) -> Option<&'static str> {
         Button::DPadDown => Some("down"),
         Button::South => Some("accept"),
         Button::East => Some("back"),
+        Button::West => Some("profileSettings"),
         Button::North => Some("instance"),
         Button::Start => Some("play"),
         Button::Back => Some("settings"),
