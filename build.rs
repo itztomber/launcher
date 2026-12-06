@@ -6,7 +6,7 @@ fn main() {
         "qml/ProfileAvatar.qml",
         "qml/ProfilePicker.qml",
     ]))
-    .qrc_resources(["qml/play.svg", "qml/Inter.ttf", "qml/Inter-OFL.txt"])
+    .qrc_resources(["qml/Inter.ttf", "qml/Inter-OFL.txt"])
     .qt_module("Network")
     .files(["src/launcher.rs"])
     .build();

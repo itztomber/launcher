@@ -212,26 +212,47 @@ Window {
 
         ProfilePicker {
             id: profilePicker
-            x: 1033; y: 19; width: 345
+            anchors.right: clockColumn.left
+            anchors.rightMargin: 14
+            y: 19; width: 345
             z: profilePicker.opened ? 2 : 0
             fontFamily: inter.name
+            onOpenedChanged: {
+                if (opened)
+                    canvas.forceActiveFocus()
+            }
             onDismissed: canvas.forceActiveFocus()
         }
 
-        Label {
-            x: 1410; y: 19
-            text: Qt.formatTime(window.clock, "HH:mm")
-            font.pixelSize: 32; font.bold: true
-        }
-        Label {
-            x: 1410; y: 60
-            text: window.clock.toLocaleDateString(Qt.locale("ru_RU"), "ddd, d MMM")
-            font.pixelSize: 17; color: "#bdd0e2"
+        Column {
+            id: clockColumn
+            anchors.right: parent.right
+            anchors.rightMargin: 36
+            y: 19
+            width: 120
+            spacing: 2
+
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                text: Qt.formatTime(window.clock, "HH:mm")
+                font.pixelSize: 32
+                font.bold: true
+            }
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                text: window.clock.toLocaleDateString(Qt.locale("ru_RU"), "ddd, d MMM")
+                font.pixelSize: 17
+                color: "#bdd0e2"
+            }
         }
 
         Row {
-            x: 28; y: 134
-            spacing: 16
+            id: carousel
+            anchors.left: screenshotsPanel.left
+            y: 134
+            spacing: 18
 
             Repeater {
                 model: window.artwork
@@ -241,17 +262,33 @@ Window {
                     required property int index
                     required property string modelData
                     readonly property bool selected: index === window.selectedInstance
-                    width: selected ? 640 : 294
-                    height: 250
-
-                    Behavior on width { NumberAnimation { duration: 230; easing.type: Easing.InOutCubic } }
+                    width: 300
+                    height: width
 
                     Rectangle { anchors.fill: parent; radius: 18; color: card.modelData }
+
                     Rectangle {
-                        y: 150; width: parent.width; height: 100
-                        color: "#152133"
-                        bottomLeftRadius: 18; bottomRightRadius: 18
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 66
+                        color: "#b8152133"
+                        bottomLeftRadius: 18
+                        bottomRightRadius: 18
+
+                        Label {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 22
+                            anchors.rightMargin: 22
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: launcher.instance_name(card.index)
+                            font.bold: true
+                            font.pixelSize: 27
+                            elide: Text.ElideRight
+                        }
                     }
+
                     Rectangle {
                         anchors.fill: parent
                         radius: 18
@@ -261,45 +298,47 @@ Window {
                         opacity: card.selected ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 150 } }
                     }
-                    Label {
-                        x: 25; y: 174
-                        text: launcher.instance_name(card.index)
-                        font.bold: true
-                        font.pixelSize: card.selected ? 36 : 27
-                    }
-                    Label {
-                        x: 25; y: 214
-                        text: launcher.instance_details(card.index)
-                        color: "#d6e4f5"; font.pixelSize: 18
-                    }
+
                     TapHandler {
                         onTapped: {
                             window.section = "instances"
                             window.selectInstance(card.index)
                         }
                     }
-
-                    Item {
-                        x: card.width - 78; y: 190; width: 50; height: 50
-                        visible: card.selected && card.width >= 395
-                        Image { anchors.fill: parent; source: "play.svg"; sourceSize.width: 50; sourceSize.height: 50 }
-                        Label {
-                            anchors.centerIn: parent
-                            text: "▶"; color: "#12243a"; font.pixelSize: 21; font.bold: true
-                        }
-                        TapHandler { onTapped: window.dispatch("play") }
-                    }
                 }
             }
         }
 
+        Label {
+            id: instanceDetails
+            anchors.top: carousel.bottom
+            anchors.topMargin: 23
+            anchors.left: carousel.left
+            anchors.right: carousel.right
+            horizontalAlignment: Text.AlignLeft
+            text: launcher.instance_details(window.selectedInstance)
+            color: "#d6e4f5"
+            font.pixelSize: 22
+            elide: Text.ElideRight
+        }
+
         Rectangle {
-            x: 27; y: 436; width: 952; height: 398
+            id: screenshotsPanel
+            x: 27; width: 952
+            anchors.top: instanceDetails.bottom
+            anchors.topMargin: 24
+            anchors.bottom: shortcutBar.top
+            anchors.bottomMargin: 20
             radius: 20; color: window.panel
             Label { x: 28; y: 17; text: "▣  Скриншоты из инстанса"; font.pixelSize: 25; font.bold: true }
 
             Rectangle {
-                x: 17; y: 66; width: 700; height: 306
+                id: screenshotPreview
+                x: 17; width: 700
+                anchors.top: parent.top
+                anchors.topMargin: 66
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 24
                 radius: 14
                 color: window.screenshotColors[window.selectedScreenshot]
                 border.width: window.section === "screenshots" ? 2 : 0
@@ -307,7 +346,9 @@ Window {
                 Behavior on color { ColorAnimation { duration: 180 } }
 
                 Label {
-                    x: 30; y: 249
+                    x: 30
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 28
                     text: "Скриншот из папки screenshots"
                     color: "#dfe8ef"; font.pixelSize: 22
                 }
@@ -323,7 +364,10 @@ Window {
                 model: 3
                 delegate: Rectangle {
                     required property int index
-                    x: 729; y: 66 + index * 102; width: 201; height: 96
+                    x: 729
+                    y: screenshotPreview.y + index * (height + 8)
+                    width: 201
+                    height: (screenshotPreview.height - 16) / 3
                     radius: 12
                     color: window.screenshotColors[index + 1]
                     border.width: window.selectedScreenshot === index + 1 ? 2 : 0
@@ -340,7 +384,9 @@ Window {
         }
 
         Rectangle {
-            x: 1001; y: 436; width: 622; height: 398
+            x: 1001; width: 622
+            anchors.top: screenshotsPanel.top
+            anchors.bottom: screenshotsPanel.bottom
             radius: 20; color: window.panel
             Label { x: 24; y: 17; text: "⌘  Сервера инстанса"; color: window.section === "servers" ? window.accent : window.foreground; font.pixelSize: 25; font.bold: true }
 
@@ -379,7 +425,9 @@ Window {
         }
 
         Rectangle {
-            y: 854; width: parent.width; height: 74
+            id: shortcutBar
+            anchors.bottom: parent.bottom
+            width: parent.width; height: 74
             z: profilePicker.opened ? 2 : 0
             color: "#0b1727"
 
@@ -421,14 +469,24 @@ Window {
                 onTriggered: window.dispatch("profileSettings")
             }
 
-            Shortcut {
+            Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 36
                 anchors.verticalCenter: parent.verticalCenter
-                keyName: "B"
-                keyColor: "#e95665"
-                caption: "Назад"
-                onTriggered: window.dispatch("back")
+                spacing: 24
+
+                Shortcut {
+                    keyName: "A"
+                    keyColor: "#6dd890"
+                    caption: "Выбрать"
+                    onTriggered: window.dispatch("accept")
+                }
+                Shortcut {
+                    keyName: "B"
+                    keyColor: "#e95665"
+                    caption: "Назад"
+                    onTriggered: window.dispatch("back")
+                }
             }
         }
 

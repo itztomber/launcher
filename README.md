@@ -2,6 +2,8 @@
 
 Прототип Minecraft Java Edition лаунчера по макету Figma.
 
+**Контрибуторы** · [itztomber](https://github.com/itztomber) и [Codex](https://github.com/codex)
+
 Для сборки нужны Rust, компилятор C++, Qt 6.7+ с Qt Quick и SVG, SDL3 и pkg-config. Укажите путь к qmake от Qt 6, если в системе есть несколько версий Qt.
 
 ```sh
